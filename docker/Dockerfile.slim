@@ -11,7 +11,9 @@ RUN npm ci --omit=dev
 # Stage 2: Minimal runtime
 FROM alpine:3.22 AS runtime
 
-RUN apk add --no-cache libstdc++ libgcc
+# Update OS packages to fix security vulnerabilities
+RUN apk upgrade --no-cache && \
+    apk add --no-cache libstdc++ libgcc
 
 # Copy Node.js runtime only
 COPY --from=dependencies /usr/local/bin/node /usr/local/bin/node

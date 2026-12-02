@@ -1,157 +1,311 @@
+# GROUP 17 - APPLICATION & CONTAINER SECURITY HANDOFF
 
-# GROUP 17 – APPLICATION & CONTAINER SECURITY HANDOFF
+## 1. Project Overview
 
-## 1. Overview
+Project: Automated CI/CD Pipeline with Code Quality
+and Security on Ubuntu Linux.
 
-Project: DevOps Linux Project – Group 17
-
-Role: Application & Container Security
-
-Branch: Anh
+Role: Application & Container Security Specialist
+Branch: Ánh
+Last updated: December 2, 2026
 
 Repository:
 https://github.com/Linh1310/Group17-DevOps-CI-CD-Pipeline
 
-## 2. Application Testing (A1)
+## 2. Application Development and Testing (A1)
 
-The application is a Node.js/Express Task Manager.
+Application: Node.js and Express Task Manager.
 
-Main APIs:
+Main API endpoints:
+
 - GET /health
 - GET /api/tasks
 - POST /api/tasks
 - PATCH /api/tasks/:id/complete
 - DELETE /api/tasks/:id
 
-Run tests:
+Run unit tests:
 
-cd app
-npm ci
-npm test
+    cd app
+    npm ci
+    npm test
 
-Verified result:
-8 tests passed, 0 failed.
+Verified results:
+
+- Total tests: 8
+- Passed: 8
+- Failed: 0
+- Exit code: 0
+
+Application port: 8000
+Health endpoint: /health
 
 ## 3. Docker Containerization (A2)
 
-Dockerfile:
-docker/Dockerfile
+Original Dockerfile: docker/Dockerfile
+Optimized Dockerfile: docker/Dockerfile.slim
+Docker Compose: docker/compose.yaml
 
-Optimized Dockerfile:
-docker/Dockerfile.slim
+Build from the repository root:
 
-Docker Compose:
-docker/compose.yaml
+    sudo docker build -f docker/Dockerfile.slim \
+      -t group17-vku-task-manager:secure-v2 .
 
-Build the optimized image from the repository root:
+Container features:
 
-docker build -f docker/Dockerfile.slim \
-  -t group17-vku-task-manager:slim .
+- Multi-stage Docker build
+- Minimal Alpine runtime
+- Production dependencies
+- Updated runtime packages
+- Non-root execution (UID 1000, GID 1000)
 
-Run the application with Docker Compose:
+Verified results:
 
-docker compose -f docker/compose.yaml up -d --build
+- Node.js v22.23.5
+- Health API: HTTP 200
+- Task creation: HTTP 201
+- Non-root execution: PASS
+- Docker Compose configuration: PASS
 
-Health endpoint:
-http://localhost:8000/health
+The updated Compose configuration has been validated.
+Runtime testing with the updated Compose is pending.
 
 ## 4. Docker Registry (A3)
 
 Docker Hub repository:
-ngocanh090206/group17-vku-task-manager
 
-Optimized image:
-ngocanh090206/group17-vku-task-manager:secure-v1
+    ngocanh090206/group17-vku-task-manager
 
-Pull:
+Recommended image:
 
-docker pull \
-  ngocanh090206/group17-vku-task-manager:secure-v1
+    ngocanh090206/group17-vku-task-manager:secure-v2
 
-The image was successfully pushed, pulled,
-and tested using port 8001.
+Registry digest:
+
+    sha256:b73cbdfc766d11c90393ef032261b5e8c009842f2078636e9a47a805c7634349
+
+Pull command:
+
+    sudo docker pull \
+      ngocanh090206/group17-vku-task-manager:secure-v2
+
+Docker Hub push: PASS
+
+The secure-v2 image passed the individual Security Gate.
 
 ## 5. Trivy Security Scanning (A4)
 
-Scan script:
-security/scan-image.sh
+Trivy version: 0.76.2
 
-From the repository root:
+Security scripts:
 
-./security/scan-image.sh \
-  ngocanh090206/group17-vku-task-manager:secure-v1
+- security/scan-image.sh
+- security/security-gate.sh
 
-Reports:
-- security/reports/security-pass.json
-- security/reports/security-fail.json
+Generate JSON report:
 
-The scan script uses Docker to run Trivy.
+    bash security/scan-image.sh IMAGE_NAME
 
-## 6. Security Gate (A5)
+Run Security Gate:
 
-Security Gate script:
-security/security-gate.sh
+    bash security/security-gate.sh IMAGE_NAME
 
-PASS scenario:
+Offline mode:
 
-./security/security-gate.sh \
-  ngocanh090206/group17-vku-task-manager:secure-v1
+    TRIVY_OFFLINE=true bash security/scan-image.sh IMAGE_NAME
 
-Expected exit code: 0
+    TRIVY_OFFLINE=true bash security/security-gate.sh IMAGE_NAME
 
-FAIL scenario:
+Persistent database volume: trivy-cache
 
-./security/security-gate.sh \
-  ngocanh090206/group17-vku-task-manager:latest
+Offline mode requires an existing vulnerability database.
+Check database freshness before scanning.
 
-Previously verified:
-11 HIGH vulnerabilities in the older image.
+Database update: December 2, 2026, 07:01:58 UTC.
 
-Expected exit code: 1 when those vulnerabilities
-are detected.
+Reports are stored in security/reports/.
 
-The Jenkins pipeline should fail when the
-Security Gate returns a non-zero exit code.
+## 6. Security Gate Demonstration (A5)
 
-Note:
-The FAIL scenario depends on the older image
-remaining available and vulnerable.
+Individual security policy:
+Reject all detected HIGH and CRITICAL vulnerabilities.
 
-## 7. Container Optimization (A6)
+Exit codes:
 
-Original image size: 244 MB
-Optimized image size: 200 MB
+- 0: PASS
+- 1: Vulnerabilities detected
+- 2: Handled scan execution error
 
-Reduction: 44 MB
-Percentage reduction: 18.03%
+Any non-zero exit code must block publishing and deployment.
 
-Optimization:
+### FAIL Scenario
+
+Image:
+
+    ngocanh090206/group17-vku-task-manager:secure-v1
+
+Command:
+
+    TRIVY_OFFLINE=true bash security/security-gate.sh \
+      ngocanh090206/group17-vku-task-manager:secure-v1
+
+Verified results:
+
+- HIGH: 7
+- CRITICAL: 0
+- Security Gate: FAIL
+- Exit code: 1
+
+Evidence:
+
+    security/reports/ngocanh090206_group17-vku-task-manager_secure-v1-20261202-180048.json
+
+Do not deploy secure-v1.
+Retain it only for the failure demonstration.
+
+### PASS Scenario
+
+Image:
+
+    ngocanh090206/group17-vku-task-manager:secure-v2
+
+Command:
+
+    TRIVY_OFFLINE=true bash security/security-gate.sh \
+      ngocanh090206/group17-vku-task-manager:secure-v2
+
+Verified results:
+
+- HIGH: 0
+- CRITICAL: 0
+- Security Gate: PASS
+- Exit code: 0
+
+Evidence:
+
+    security/reports/group17-vku-task-manager_secure-v2-20261202-175811.json
+
+Both scripts passed individual offline PASS/FAIL testing.
+Scan results may change when the database is updated.
+
+## 7. Container Optimization and Remediation (A6)
+
+Docker Disk Usage:
+
+| Image | Disk Usage |
+|-------|------------|
+| Original image | 244 MB |
+| Previous optimized image | 200 MB |
+| Patched secure-v2 | 210 MB |
+
+Final reduction: 34 MB
+Percentage reduction: approximately 13.93%
+
+Security remediation:
+
+- Upgrade Alpine runtime packages.
+- Update vulnerable runtime dependencies.
+- Reduce detected HIGH findings from 7 to 0.
+- Maintain non-root execution.
+- Maintain application health and API functionality.
+
+Updated packages include:
+
+- busybox
+- busybox-binsh
+- ssl_client
+- libcrypto3
+- libssl3
+
+Optimization techniques:
+
 - Multi-stage Docker build
-- Alpine-based runtime
+- Minimal Alpine runtime
+- Production dependencies
 - .dockerignore
-- Non-root container user
+- Non-root execution
 
-## 8. Jenkins Integration Notes
+## 8. Handoff to Linh - CI/CD Integration
 
 Suggested pipeline stages:
 
-1. Checkout source
-2. Install dependencies
-3. Run npm test
-4. Build Docker image
-5. Run Trivy Security Gate
-6. Push image to Docker Hub
-7. Deploy
+1. Checkout source code.
+2. Install dependencies using npm ci.
+3. Run npm test.
+4. Run SonarQube quality analysis.
+5. Build image using docker/Dockerfile.slim.
+6. Run Trivy scanning and Security Gate.
+7. Archive JSON reports, including failed scans.
+8. Push approved image to Docker Hub.
+9. Trigger deployment.
+10. Verify application health.
 
 Requirements:
-- Docker access on the Jenkins agent
-- Docker Hub credentials for pushing
+
+- Node.js and npm
+- Docker access on Jenkins agent
+- Docker Hub credentials
 - Trivy Docker image
-- Network access for vulnerability DB updates
+- jq
+- Network access for vulnerability database updates
 
-The current security scripts invoke sudo docker.
-The Jenkins administrator must configure Docker
-permissions appropriately before integration.
+The security scripts currently invoke sudo docker.
+Configure Jenkins Docker permissions securely.
 
-Jenkins integration is handled by the CI/CD
-team member and must be tested separately.
+Scan the exact image that will be published and deployed.
+Any rebuilt image must be rescanned.
+
+Jenkins integration, SonarQube, online scanning,
+and scan-error handling require further testing.
+
+## 9. Handoff to Phat - Secure Deployment
+
+Recommended image:
+
+    ngocanh090206/group17-vku-task-manager:secure-v2
+
+Application port: 8000
+Health endpoint: /health
+Expected health status: HTTP 200
+
+Deployment requirements:
+
+- Pull only an approved image.
+- Verify the image digest.
+- Verify health after deployment.
+- Configure rollback to a known approved image.
+- Never deploy secure-v1.
+
+Production deployment, Nginx, SSH security,
+firewall, rollback and notifications are handled
+by the deployment team member.
+
+## 10. Verification Summary
+
+| Component | Result |
+|-----------|--------|
+| Unit tests | PASS - 8/8 |
+| Optimized Docker build | PASS |
+| Container health | PASS |
+| Non-root execution | PASS |
+| Docker Compose configuration | PASS |
+| Docker Hub push | PASS |
+| Security Gate FAIL demonstration | PASS |
+| Security Gate PASS demonstration | PASS |
+| JSON report generation | PASS |
+| Vulnerability remediation | PASS |
+| Jenkins integration | Pending team verification |
+| Production deployment | Pending team verification |
+
+## 11. Final Notes
+
+Individual application development, containerization,
+registry publishing, security scanning, optimization,
+and vulnerability remediation have been completed.
+
+The full CI/CD pipeline requires team integration testing.
+
+Do not commit backup files, duplicate reports,
+passwords, tokens, or private environment files.
+
+Group 17 - Application & Container Security

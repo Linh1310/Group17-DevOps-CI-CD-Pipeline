@@ -1,10 +1,11 @@
+
 services:
   app:
     build:
       context: ..
-      dockerfile: docker/Dockerfile
+      dockerfile: docker/Dockerfile.slim
 
-    image: group17-vku-task-manager:latest
+    image: group17-vku-task-manager:secure-v2
     container_name: group17-app
     restart: unless-stopped
 
