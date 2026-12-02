@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Group 17 · DevOps Dashboard</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--text:#1b2433;--muted:#667085;--line:#e3e8ef;--brand:#2563eb;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0e131b;--card:#171e29;--text:#e8edf5;--muted:#94a0b3;--line:#263041;--brand:#60a5fa;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px 48px}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:24px}
+h1{font-size:1.5rem}
+.sub{color:var(--muted);font-size:.9rem}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--warn)}
+.pill.ok .dot{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent)}
+.pill.bad .dot{background:var(--bad)}
+h2{font-size:1.05rem;margin:28px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.k{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+.v{font-size:1.2rem;font-weight:650;margin-top:4px;overflow-wrap:anywhere}
+.bar{height:8px;background:var(--line);border-radius:99px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--brand);transition:width .4s}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.step{flex:1 1 150px;position:relative}
+.step b{display:block;margin-bottom:2px}
+.step span{color:var(--muted);font-size:.85rem}
+.step .n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;font-size:.8rem;font-weight:700;margin-bottom:8px}
+.arrow{align-self:center;color:var(--muted);font-size:1.2rem}
+code{font:.85em ui-monospace,Menlo,Consolas,monospace;background:color-mix(in srgb,var(--brand) 12%,transparent);padding:1px 6px;border-radius:5px}
+.role{color:var(--brand);font-size:.85rem;font-weight:600}
+footer{margin-top:32px;color:var(--muted);font-size:.85rem;text-align:center}
+a{color:var(--brand)}
+@media (max-width:640px){.arrow{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Configure &amp; Deploy DevOps Services in Linux</h1>
+      <div class="sub">Đồ án Linux · Nhóm 17 · Dashboard trạng thái triển khai</div>
+    </div>
+    <div id="pill" class="pill"><span class="dot"></span><span id="pillText">Đang kiểm tra…</span></div>
+  </header>
+
+  <h2>Trạng thái ứng dụng</h2>
+  <div class="grid">
+    <div class="card"><div class="k">Hostname / Container</div><div class="v" id="host">–</div></div>
+    <div class="card"><div class="k">Phiên bản</div><div class="v" id="ver">–</div></div>
+    <div class="card"><div class="k">Node.js</div><div class="v" id="node">–</div></div>
+    <div class="card"><div class="k">Uptime ứng dụng</div><div class="v" id="uptime">–</div></div>
+    <div class="card"><div class="k">Bộ nhớ (RAM)</div><div class="v" id="ram">–</div><div class="bar"><i id="ramBar"></i></div></div>
+    <div class="card"><div class="k">Tải CPU (1 / 5 / 15 phút)</div><div class="v" id="load">–</div></div>
+    <div class="card"><div class="k">Độ trễ phản hồi</div><div class="v" id="ping">–</div></div>
+    <div class="card"><div class="k">Cập nhật lần cuối</div><div class="v" id="last">–</div></div>
+  </div>
+
+  <h2>Kiến trúc triển khai</h2>
+  <div class="card flow">
+    <div class="step"><div class="n">1</div><b>Internet</b><span>Người dùng truy cập domain/IP</span></div><div class="arrow">→</div>
+    <div class="step"><div class="n">2</div><b>UFW Firewall</b><span>Chỉ mở <code>22</code> <code>80</code> <code>443</code></span></div><div class="arrow">→</div>
+    <div class="step"><div class="n">3</div><b>Nginx</b><span>Reverse proxy cổng <code>80</code></span></div><div class="arrow">→</div>
+    <div class="step"><div class="n">4</div><b>Docker container</b><span><code>127.0.0.1:8000</code> (không mở ra ngoài)</span></div>
+  </div>
+
+  <h2>Quy trình CI/CD</h2>
+  <div class="card flow">
+    <div class="step"><div class="n">1</div><b>Commit</b><span>Đẩy code lên GitHub</span></div><div class="arrow">→</div>
+    <div class="step"><div class="n">2</div><b>Build</b><span>Build Docker image</span></div><div class="arrow">→</div>
+    <div class="step"><div class="n">3</div><b>Deploy</b><span><code>deploy.sh</code> + health check</span></div><div class="arrow">→</div>
+    <div class="step"><div class="n">4</div><b>Rollback</b><span>Tự khôi phục nếu lỗi</span></div><div class="arrow">→</div>
+    <div class="step"><div class="n">5</div><b>Thông báo</b><span>Bot Telegram báo kết quả</span></div>
+  </div>
+
+  <h2>Thành viên nhóm</h2>
+  <div class="grid" id="team"></div>
+
+  <footer>Tự động làm mới mỗi 10 giây · <a href="https://github.com/Linh1310/Group17-DevOps-CI-CD-Pipeline">GitHub repository</a></footer>
+</div>
+
+<script>
+// Sửa danh sách này cho đúng tên và vai trò của nhóm
+const TEAM = [
+  { name: 'Ánh',  role: 'Phát triển ứng dụng' },
+  { name: 'Nobi', role: 'Docker & cấu hình triển khai' },
+  { name: 'Phát', role: 'Hạ tầng, Nginx, UFW, deploy & Telegram bot' },
+];
+
+const $ = id => document.getElementById(id);
+TEAM.forEach(m => {
+  const c = document.createElement('div'); c.className = 'card';
+  const n = document.createElement('div'); n.className = 'v'; n.textContent = m.name;
+  const r = document.createElement('div'); r.className = 'role'; r.textContent = m.role;
+  c.append(n, r); $('team').append(c);
+});
+
+const fmtUptime = s => {
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return (d ? d + 'd ' : '') + (h || d ? h + 'h ' : '') + m + 'm';
+};
+const mb = b => Math.round(b / 1048576);
+
+function setState(ok, text) {
+  $('pill').className = 'pill ' + (ok ? 'ok' : 'bad');
+  $('pillText').textContent = text;
+}
+
+async function refresh() {
+  const t0 = performance.now();
+  try {
+    const res = await fetch('/api/status', { cache: 'no-store' });
+    if (!res.ok) throw new Error(res.status);
+    const d = await res.json();
+    $('ping').textContent = Math.round(performance.now() - t0) + ' ms';
+    $('host').textContent = d.hostname;
+    $('ver').textContent = d.version + ' (' + d.env + ')';
+    $('node').textContent = d.node;
+    $('uptime').textContent = fmtUptime(d.uptime);
+    const pct = Math.round(d.memory.used * 100 / d.memory.total);
+    $('ram').textContent = mb(d.memory.used) + ' / ' + mb(d.memory.total) + ' MB (' + pct + '%)';
+    $('ramBar').style.width = pct + '%';
+    $('load').textContent = d.load.map(x => x.toFixed(2)).join(' / ');
+    $('last').textContent = new Date().toLocaleTimeString('vi-VN');
+    setState(true, 'Hoạt động bình thường');
+  } catch (e) {
+    $('ping').textContent = '–';
+    $('last').textContent = new Date().toLocaleTimeString('vi-VN');
+    setState(false, 'Không kết nối được API');
+  }
+}
+refresh();
+setInterval(refresh, 10000);
+</script>
+</body>
+</html>
