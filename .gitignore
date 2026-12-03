@@ -18,3 +18,8 @@ trivy.db
 
 # Backup files
 *.bak
+
+dist/
+.vscode/
+.idea/
+security/scan-image-ci.sh

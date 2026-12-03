@@ -1,24 +1,25 @@
 pipeline {
     agent any
 
+    options {
+        skipDefaultCheckout(true)
+    }
+
     environment {
         IMAGE_NAME = 'group17-vku-task-manager'
         IMAGE_TAG  = "build-${BUILD_NUMBER}"
     }
 
     stages {
-        stage('Checkout Application') {
+        stage('Checkout') {
             steps {
-                dir('source') {
-                    git branch: 'Ánh',
-                        url: 'https://github.com/Linh1310/Group17-DevOps-CI-CD-Pipeline.git'
-                }
+                checkout scm
             }
         }
 
         stage('Install Dependencies') {
             steps {
-                dir('source/app') {
+                dir('app') {
                     sh 'npm ci'
                 }
             }
@@ -26,7 +27,7 @@ pipeline {
 
         stage('Unit Test') {
             steps {
-                dir('source/app') {
+                dir('app') {
                     sh '''
                         mkdir -p coverage
                         node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info tests/server.test.js
@@ -41,18 +42,16 @@ pipeline {
                 script {
                     def scannerHome = tool 'SonarScanner-CLI'
 
-                    dir('source') {
-                        withSonarQubeEnv('SonarQube-Local') {
-                            sh """
-                                "${scannerHome}/bin/sonar-scanner" \
-                                -Dsonar.projectKey=devops-ci-cd \
-                                -Dsonar.sources=app/src \
-                                -Dsonar.tests=app/tests \
-                                -Dsonar.javascript.lcov.reportPaths=app/coverage/lcov.info \
-                                -Dsonar.exclusions=**/node_modules/** \
-                                -Dsonar.sourceEncoding=UTF-8
-                            """
-                        }
+                    withSonarQubeEnv('SonarQube-Local') {
+                        sh """
+                            "${scannerHome}/bin/sonar-scanner" \
+                            -Dsonar.projectKey=devops-ci-cd \
+                            -Dsonar.sources=app/src \
+                            -Dsonar.tests=app/tests \
+                            -Dsonar.javascript.lcov.reportPaths=app/coverage/lcov.info \
+                            -Dsonar.exclusions=**/node_modules/** \
+                            -Dsonar.sourceEncoding=UTF-8
+                        """
                     }
                 }
             }
@@ -68,24 +67,20 @@ pipeline {
 
         stage('Docker Build') {
             steps {
-                dir('source') {
-                    sh 'docker build -f docker/Dockerfile.slim -t "${IMAGE_NAME}:${IMAGE_TAG}" .'
-                }
+                sh 'docker build -f docker/Dockerfile.slim -t "${IMAGE_NAME}:${IMAGE_TAG}" .'
             }
         }
 
         stage('Trivy Security Gate') {
             steps {
-                dir('source') {
-                    sh '''
-                        sed 's/sudo docker/docker/g' security/scan-image.sh > security/scan-image-ci.sh
-                        set +e
-                        bash security/scan-image-ci.sh "${IMAGE_NAME}:${IMAGE_TAG}"
-                        EXIT_CODE=$?
-                        rm -f security/scan-image-ci.sh
-                        exit $EXIT_CODE
-                    '''
-                }
+                sh '''
+                    sed 's/sudo docker/docker/g' security/scan-image.sh > security/scan-image-ci.sh
+                    set +e
+                    bash security/scan-image-ci.sh "${IMAGE_NAME}:${IMAGE_TAG}"
+                    EXIT_CODE=$?
+                    rm -f security/scan-image-ci.sh
+                    exit $EXIT_CODE
+                '''
             }
         }
 
@@ -120,7 +115,7 @@ pipeline {
 
     post {
         always {
-            archiveArtifacts artifacts: "source/security/reports/${env.IMAGE_NAME}_${env.IMAGE_TAG}-*.json",
+            archiveArtifacts artifacts: "security/reports/${env.IMAGE_NAME}_${env.IMAGE_TAG}-*.json",
                              allowEmptyArchive: true
         }
     }
