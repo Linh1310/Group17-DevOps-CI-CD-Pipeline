@@ -1,6 +1,11 @@
 pipeline {
     agent any
 
+    environment {
+        IMAGE_NAME = 'group17-vku-task-manager'
+        IMAGE_TAG  = "build-${BUILD_NUMBER}"
+    }
+
     stages {
         stage('Checkout Application') {
             steps {
@@ -59,6 +64,36 @@ pipeline {
                     waitForQualityGate abortPipeline: true
                 }
             }
+        }
+
+        stage('Docker Build') {
+            steps {
+                dir('source') {
+                    sh 'docker build -f docker/Dockerfile.slim -t "${IMAGE_NAME}:${IMAGE_TAG}" .'
+                }
+            }
+        }
+
+        stage('Trivy Security Gate') {
+            steps {
+                dir('source') {
+                    sh '''
+                        sed 's/sudo docker/docker/g' security/scan-image.sh > security/scan-image-ci.sh
+                        set +e
+                        bash security/scan-image-ci.sh "${IMAGE_NAME}:${IMAGE_TAG}"
+                        EXIT_CODE=$?
+                        rm -f security/scan-image-ci.sh
+                        exit $EXIT_CODE
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: "source/security/reports/${env.IMAGE_NAME}_${env.IMAGE_TAG}-*.json",
+                             allowEmptyArchive: true
         }
     }
 }
