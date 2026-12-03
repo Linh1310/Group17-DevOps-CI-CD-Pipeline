@@ -107,6 +107,15 @@ pipeline {
                 }
             }
         }
+
+        stage('Deploy & Verify') {
+            steps {
+                sh '''
+                    /opt/app/deploy/deploy.sh "${IMAGE_TAG}"
+                    curl -fsS http://127.0.0.1/health
+                '''
+            }
+        }
     }
 
     post {
