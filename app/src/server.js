@@ -1,6 +1,6 @@
 const express = require("express");
 const app = express();
-
+app.disable('x-powered-by');
 app.use(express.json());
 app.use(express.static("src/public"));
 
@@ -81,3 +81,4 @@ if (require.main === module) {
 }
 
 module.exports = app;
+
