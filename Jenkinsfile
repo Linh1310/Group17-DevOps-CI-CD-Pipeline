@@ -67,7 +67,7 @@ pipeline {
 
         stage('Docker Build') {
             steps {
-                sh 'docker build -f docker/Dockerfile.slim -t "${IMAGE_NAME}:${IMAGE_TAG}" .'
+                 sh 'docker build --pull --no-cache -f docker/Dockerfile.slim -t "${IMAGE_NAME}:${IMAGE_TAG}" .'            
             }
         }
 
