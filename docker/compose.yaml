@@ -5,7 +5,7 @@ services:
       context: ..
       dockerfile: docker/Dockerfile.slim
 
-    image: group17-vku-task-manager:secure-v2
+    image: group17-vku-task-manager:premium-v3
     container_name: group17-app
     restart: unless-stopped
 
